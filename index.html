@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Hubs - Enterprise Operational Command Center</title>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS untuk Peta Nyata -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        :root {
+            --corp-dark: #070d1b;
+            --corp-card: #0f1c3f;
+            --corp-border: #1e2d59;
+            --accent-blue: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.25);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--corp-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(30, 58, 138, 0.25) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(15, 23, 42, 0.4) 0%, transparent 40%);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(7, 13, 27, 0.6);
+            border: 1px solid var(--corp-border);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .btn-corporate {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-corporate:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(59, 130, 246, 0.6);
+        }
+
+        /* --- LAYOUT UTAMA --- */
+        #app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 280px;
+            background-color: rgba(11, 20, 44, 0.95);
+            border-right: 1px solid var(--corp-border);
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            padding: 24px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--corp-border);
+        }
+
+        .sidebar-brand span {
+            background: var(--accent-blue);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 16px 12px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-menu li {
+            padding: 12px 16px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 14px;
+            border-radius: 10px;
+            transition: all 0.2s;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-menu li:hover {
+            background: rgba(30, 45, 89, 0.4);
+            color: #fff;
+        }
+
+        .sidebar-menu li.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(29, 78, 216, 0.2) 100%);
+            color: #60a5fa;
+            border-left: 4px solid var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .sidebar-badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 20px;
+            display: none;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--corp-border);
+        }
+
+        .role-select {
+            width: 100%;
+            padding: 10px 12px;
+            background: rgba(7, 13, 27, 0.6);
+            border: 1px solid var(--corp-border);
+            border-radius: 8px;
+            color: #93c5fd;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .role-select:hover, .role-select:focus {
+            border-color: var(--accent-blue);
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            background: radial-gradient(circle at 50% 0%, #0f1c3f 0%, #070d1b 70%);
+        }
+
+        header {
+            background: rgba(15, 28, 63, 0.6);
+            backdrop-filter: blur(12px);
+            padding: 18px 36px;
+            border-bottom: 1px solid var(--corp-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 100;
+        }
+
+        header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .user-pill {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(7, 13, 27, 0.4);
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: 1px solid var(--corp-border);
+        }
+
+        /* --- NOTIFIKASI BEL --- */
+        .notif-wrap { position: relative; }
+
+        .notif-bell {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            background: rgba(7, 13, 27, 0.4);
+            border: 1px solid var(--corp-border);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            position: relative;
+            transition: 0.2s;
+        }
+        .notif-bell:hover { border-color: var(--accent-blue); }
+
+        .notif-count {
+            position: absolute;
+            top: -4px; right: -4px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 5px;
+            min-width: 16px;
+            text-align: center;
+            border-radius: 20px;
+            display: none;
+        }
+
+        .notif-dropdown {
+            position: absolute;
+            top: 50px; right: 0;
+            width: 320px;
+            background: rgba(15, 28, 63, 0.98);
+            border: 1px solid var(--corp-border);
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.55);
+            display: none;
+            max-height: 340px;
+            overflow-y: auto;
+            z-index: 500;
+            backdrop-filter: blur(12px);
+        }
+        .notif-dropdown.show { display: block; }
+
+        .notif-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--corp-border);
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .notif-item:hover { background: rgba(30, 45, 89, 0.4); }
+        .notif-item:last-child { border-bottom: none; }
+
+        .notif-empty {
+            padding: 24px 16px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .content-body {
+            padding: 32px 36px;
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        /* --- DASHBOARD --- */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .metric-card {
+            background: rgba(15, 28, 63, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--corp-border);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(59, 130, 246, 0.4);
+        }
+
+        .metric-card h3 {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .metric-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            margin: 10px 0 4px 0;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+            padding: 4px 8px;
+            border-radius: 20px;
+        }
+
+        .pulse-dot {
+            width: 6px; height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 12px var(--success); }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        @media(max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        .dash-card {
+            background: rgba(15, 28, 63, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--corp-border);
+            padding: 24px;
+        }
+
+        .dash-card h4 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+
+        .activity-stream {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .stream-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(7, 13, 27, 0.4);
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .empty-hint {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+            padding: 20px 0;
+        }
+
+        /* --- TABEL & FORM --- */
+        .table-container {
+            background: rgba(15, 28, 63, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--corp-border);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 16px 20px;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: rgba(7, 13, 27, 0.6);
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--corp-border);
+            white-space: nowrap;
+        }
+
+        td {
+            border-bottom: 1px solid var(--corp-border);
+            color: #e2e8f0;
+        }
+
+        tr:hover td { background-color: rgba(30, 41, 59, 0.3); }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge.approved { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge.pending { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge.rejected { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .form-card {
+            background: rgba(15, 28, 63, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 36px;
+            border-radius: 16px;
+            border: 1px solid var(--corp-border);
+            max-width: 720px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+        }
+
+        .form-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        /* --- TOOLBAR (SEARCH / FILTER / EXPORT) --- */
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            align-items: center;
+        }
+
+        .toolbar input, .toolbar select {
+            padding: 11px 14px;
+            background: rgba(7, 13, 27, 0.6);
+            border: 1px solid var(--corp-border);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .toolbar input { flex: 1; min-width: 220px; }
+        .toolbar select:focus, .toolbar input:focus { border-color: var(--accent-blue); }
+
+        .btn-outline {
+            padding: 11px 18px;
+            background: transparent;
+            border: 1px solid var(--corp-border);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-outline:hover { border-color: var(--accent-blue); color: #60a5fa; }
+
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            margin-right: 6px;
+            white-space: nowrap;
+        }
+        .btn-approve { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .btn-approve:hover { background: var(--success); color: #fff; }
+        .btn-reject { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .btn-reject:hover { background: var(--danger); color: #fff; }
+
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 20px;
+            flex-wrap: wrap;
+        }
+
+        .pagination button {
+            padding: 6px 12px;
+            background: rgba(7, 13, 27, 0.6);
+            border: 1px solid var(--corp-border);
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .pagination button.active { background: var(--accent-blue); border-color: var(--accent-blue); }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination-info { font-size: 12px; color: var(--text-muted); margin-right: auto; }
+
+        /* --- LIVE TRACKING REAL MAPS (LEAFLET) --- */
+        .tracking-layout {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 20px;
+            height: calc(100vh - 170px);
+        }
+
+        @media(max-width: 900px) {
+            .tracking-layout { grid-template-columns: 1fr; height: auto; }
+        }
+
+        .telemetry-panel {
+            background: rgba(15, 28, 63, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--corp-border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .tele-box {
+            background: rgba(7, 13, 27, 0.6);
+            padding: 14px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--corp-border);
+        }
+
+        .tele-box span { font-size: 11px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; }
+        .tele-box p { font-size: 18px; font-weight: 700; color: #fff; margin-top: 4px; }
+
+        /* Container Peta Asli */
+        #map-viewport {
+            background: #040814;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--corp-border);
+            min-height: 480px;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.8);
+            z-index: 1;
+        }
+
+        /* --- TOAST NOTIFICATIONS --- */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10000;
+        }
+
+        .toast {
+            min-width: 260px;
+            max-width: 360px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: rgba(15, 28, 63, 0.97);
+            border: 1px solid var(--corp-border);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0;
+            transform: translateX(30px);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.warning { border-left: 4px solid var(--warning); }
+        .toast.danger { border-left: 4px solid var(--danger); }
+    </style>
+</head>
+<body>
+
+    <!-- APLIKASI KORPORAT -->
+    <div id="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span>LOG</span> HUB'S PORTAL
+            </div>
+            <ul class="sidebar-menu">
+                <li class="menu-item active" data-page="dashboard" onclick="switchPage('dashboard', event)">📊 Command Dashboard</li>
+                <li class="menu-item" data-page="drive-go" onclick="switchPage('drive-go', event)">🚗 Drive Go (Mobil Dinas)</li>
+                <li class="menu-item" data-page="meeting-go" onclick="switchPage('meeting-go', event)">🏢 Meeting Go (Ruangan)</li>
+                <li class="menu-item" data-page="reimburse-go" onclick="switchPage('reimburse-go', event)">💵 Reimburse Go (Klaim)</li>
+                <li class="menu-item" data-page="atk-go" onclick="switchPage('atk-go', event)">📦 ATK Go (Permintaan ATK)</li>
+                <li class="menu-item" data-page="asset-go" onclick="switchPage('asset-go', event)">🗄️ Asset Go (Database Aset)</li>
+                <li class="menu-item" data-page="driver-tracking" onclick="switchPage('driver-tracking', event)" id="menu-tracking">📍 Live Fleet Tracking</li>
+                <li class="menu-item" data-page="status-pengajuan" onclick="switchPage('status-pengajuan', event)">📋 Status Log Pengajuan <span id="sidebar-pending-badge" class="sidebar-badge">0</span></li>
+            </ul>
+            <div class="sidebar-footer">
+                <label style="display:block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">TAMPIL SEBAGAI</label>
+                <select id="role-select" class="role-select" onchange="switchRole(this.value)">
+                    <option value="karyawan">Karyawan (Pengajuan)</option>
+                    <option value="admin_logistik">Admin Divisi Logistik</option>
+                    <option value="manager">Manager</option>
+                </select>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <main>
+            <header>
+                <h2 id="page-title">Command Dashboard</h2>
+                <div class="header-right">
+                    <div class="notif-wrap">
+                        <div class="notif-bell" onclick="toggleNotifDropdown()">
+                            🔔
+                            <span id="notif-count" class="notif-count">0</span>
+                        </div>
+                        <div id="notif-dropdown" class="notif-dropdown"></div>
+                    </div>
+                    <div class="user-pill">
+                        <div style="width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 6px var(--success);"></div>
+                        <span id="user-display" style="font-weight: 600; font-size: 13px;">Karyawan Perusahaan</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-body">
+
+                <!-- MENU 1: DASHBOARD -->
+                <div id="dashboard" class="page-section active">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <h3>Armada Kendaraan Aktif</h3>
+                            <div class="value" id="metric-vehicles">-- Unit</div>
+                            <div class="live-badge"><div class="pulse-dot"></div> <span id="metric-vehicles-sub">Memuat...</span></div>
+                        </div>
+                        <div class="metric-card">
+                            <h3>Ruang Meeting Terdaftar</h3>
+                            <div class="value" id="metric-rooms">-- Ruangan</div>
+                            <div class="live-badge" style="color: #60a5fa; background: rgba(59,130,246,0.1);"><div class="pulse-dot" style="background: #3b82f6; box-shadow: 0 0 8px #3b82f6;"></div> Tersedia Hari Ini</div>
+                        </div>
+                        <div class="metric-card">
+                            <h3>Armada Di Jalan (Live)</h3>
+                            <div class="value" id="metric-live-drivers">-- Driver</div>
+                            <div class="live-badge" style="color: #fbbf24; background: rgba(245,158,11,0.1);"><div class="pulse-dot" style="background: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></div> Dalam Perjalanan</div>
+                        </div>
+                        <div class="metric-card">
+                            <h3>Pending Klaim Finansial</h3>
+                            <div class="value" id="metric-pending-claims">Rp --</div>
+                            <div class="live-badge" style="color: #f87171; background: rgba(239,68,68,0.1);"><div class="pulse-dot" style="background: #ef4444; box-shadow: 0 0 8px #ef4444;"></div> Verifikasi Berjenjang</div>
+                        </div>
+                        <div class="metric-card">
+                            <h3>Total Aset Kantor Terdaftar</h3>
+                            <div class="value" id="metric-assets">-- Unit</div>
+                            <div class="live-badge" style="color: #a78bfa; background: rgba(139,92,246,0.1);"><div class="pulse-dot" style="background: #8b5cf6; box-shadow: 0 0 8px #8b5cf6;"></div> <span id="metric-assets-sub">Memuat...</span></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="dash-card">
+                            <h4>Grafik Utilisasi Operasional Mingguan</h4>
+                            <div style="height: 190px; display: flex; align-items: flex-end; gap: 20px; padding-top: 20px; border-bottom: 1px solid var(--corp-border);">
+                                <div style="flex:1; background:rgba(59,130,246,0.2); height:55%; border-radius:8px 8px 0 0; display:flex; justify-content:center; align-items:flex-end; padding-bottom:10px; font-size:12px; font-weight:600; color:#60a5fa; border: 1px solid rgba(59,130,246,0.3);">W1</div>
+                                <div style="flex:1; background:rgba(59,130,246,0.4); height:75%; border-radius:8px 8px 0 0; display:flex; justify-content:center; align-items:flex-end; padding-bottom:10px; font-size:12px; font-weight:600; color:#93c5fd; border: 1px solid rgba(59,130,246,0.4);">W2</div>
+                                <div style="flex:1; background:rgba(59,130,246,0.6); height:60%; border-radius:8px 8px 0 0; display:flex; justify-content:center; align-items:flex-end; padding-bottom:10px; font-size:12px; font-weight:600; color:#bfdbfe; border: 1px solid rgba(59,130,246,0.5);">W3</div>
+                                <div style="flex:1; background:linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); height:90%; border-radius:8px 8px 0 0; display:flex; justify-content:center; align-items:flex-end; padding-bottom:10px; font-size:12px; font-weight:600; color:#fff; box-shadow: 0 0 15px rgba(59,130,246,0.5);">W4 (Peak)</div>
+                            </div>
+                            <p style="margin-top: 14px; font-size: 13px; color: var(--text-muted);">Peningkatan mobilitas armada kendaraan mencapai titik tertinggi pada minggu ke-4.</p>
+                        </div>
+
+                        <div class="dash-card">
+                            <h4>Live Activity Stream</h4>
+                            <div class="activity-stream" id="activity-stream-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MENU 2: DRIVE GO -->
+                <div id="drive-go" class="page-section">
+                    <div class="form-card">
+                        <h3 style="margin-bottom: 20px; color: #fff; font-size: 18px;">Formulir Pengajuan Kendaraan Operasional</h3>
+                        <div class="form-note">Hanya armada dengan status <b>Tersedia</b> yang muncul di daftar pilihan. Kendaraan otomatis terkunci begitu pengajuan dikirim. Pengajuan melalui alur <b>Review Admin Divisi Logistik → Review Manager</b> sebelum kendaraan dapat digunakan.</div>
+                        <form onsubmit="submitDriveGo(event)">
+                            <div class="form-group"><label>Nama Pemohon & NIK</label><input type="text" id="drive-requester" required placeholder="Contoh: Rian Utama (EMP-402)"></div>
+                            <div class="form-group"><label>Tujuan & Keperluan Perjalanan</label><input type="text" id="drive-purpose" required placeholder="Kunjungan Klien Korporat ke Sudirman"></div>
+                            <div class="form-group">
+                                <label>Pilih Unit Armada Tersedia</label>
+                                <select id="drive-vehicle-select" required></select>
+                            </div>
+                            <div class="form-group"><label>Jadwal Waktu Pengambilan</label><input type="datetime-local" id="drive-schedule" required></div>
+                            <button type="submit" class="btn-corporate" style="margin-top: 10px;">Kirim Pengajuan Mobil</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- MENU 3: MEETING GO -->
+                <div id="meeting-go" class="page-section">
+                    <div class="form-card">
+                        <h3 style="margin-bottom: 20px; color: #fff; font-size: 18px;">Formulir Reservasi Ruang Rapat</h3>
+                        <div class="form-note">Sistem otomatis mendeteksi <b>bentrok jadwal</b> pada ruangan yang sama. Peminjaman ruangan <b>wajib</b> melampirkan bukti undangan meeting/kegiatan, dan melalui alur <b>Review Admin Divisi Logistik → Review Manager</b> sebelum dikonfirmasi final.</div>
+                        <form onsubmit="submitMeetingGo(event)">
+                            <div class="form-group"><label>Departemen / Divisi</label><input type="text" id="meeting-dept" required placeholder="Corporate Secretary"></div>
+                            <div class="form-group"><label>Agenda / Topik Rapat</label><input type="text" id="meeting-agenda" required placeholder="Rapat Koordinasi Bulanan Manajemen"></div>
+                            <div class="form-group">
+                                <label>Pilih Ruangan Meeting</label>
+                                <select id="meeting-room-select" required></select>
+                            </div>
+                            <div class="form-group"><label>Waktu Mulai Rapat</label><input type="datetime-local" id="meeting-start" required></div>
+                            <div class="form-group"><label>Waktu Selesai Rapat</label><input type="datetime-local" id="meeting-end" required></div>
+                            <div class="form-group"><label>Lampiran Bukti Undangan Meeting/Kegiatan (PDF/JPG)</label><input type="file" id="meeting-invitation-file" accept=".pdf,.jpg,.jpeg,.png" required></div>
+                            <button type="submit" class="btn-corporate" style="margin-top: 10px;">Booking Ruangan Sekarang</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- MENU 4: REIMBURSE GO -->
+                <div id="reimburse-go" class="page-section">
+                    <div class="form-card">
+                        <h3 style="margin-bottom: 20px; color: #fff; font-size: 18px;">Pengajuan Klaim Reimbursement Biaya</h3>
+                        <div class="form-note">Klaim melalui alur persetujuan berjenjang: <b>Review Admin Divisi Logistik → Review Manager → Dibayar</b>. Tanggal pada struk/bukti pembayaran maksimal <b>1 bulan</b> sejak tanggal transaksi dibayarkan — klaim dengan struk lebih dari 1 bulan akan ditolak sistem secara otomatis.</div>
+                        <form onsubmit="submitReimburseGo(event)">
+                            <div class="form-group">
+                                <label>Kategori Pengeluaran</label>
+                                <select id="reimburse-category">
+                                    <option>BBM & Parkir Tol Luar Kota</option>
+                                    <option>Biaya Jamuan Klien / Entertainment</option>
+                                    <option>Pembelian Perlengkapan Kantor Darurat</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Total Nominal Pengeluaran (Rp)</label><input type="number" id="reimburse-nominal" min="1" required placeholder="Contoh: 350000"></div>
+                            <div class="form-group">
+                                <label>Tanggal Struk / Bukti Pembayaran</label>
+                                <input type="date" id="reimburse-tanggal-struk" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Nama Bank Tujuan Transfer</label>
+                                <select id="reimburse-bank" required>
+                                    <option value="">-- Pilih Bank --</option>
+                                    <option>BCA (Bank Central Asia)</option>
+                                    <option>Mandiri (Bank Mandiri)</option>
+                                    <option>BNI (Bank Negara Indonesia)</option>
+                                    <option>BRI (Bank Rakyat Indonesia)</option>
+                                    <option>CIMB Niaga</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Nomor Rekening Tujuan</label>
+                                <input type="text" id="reimburse-rekening" required placeholder="Masukkan nomor rekening penerima...">
+                            </div>
+                            <div class="form-group">
+                                <label>Nama Pemilik Rekening (Sesuai Buku Tabungan/KTP)</label>
+                                <input type="text" id="reimburse-nama" required placeholder="Contoh: Rian Utama">
+                            </div>
+
+                            <div class="form-group"><label>Unggah Bukti Kuitansi / Nota (PDF/JPG)</label><input type="file" id="reimburse-file" required></div>
+                            <button type="submit" class="btn-corporate" style="margin-top: 10px;">Kirim Berkas Klaim</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- MENU 4B: ATK GO -->
+                <div id="atk-go" class="page-section">
+                    <div class="form-card">
+                        <h3 style="margin-bottom: 20px; color: #fff; font-size: 18px;">Formulir Pengajuan ATK (Alat Tulis Kantor)</h3>
+                        <div class="form-note">Pengajuan akan direview oleh <b>Admin Divisi Logistik</b>, kemudian disetujui akhir oleh <b>Manager</b> sebelum barang disiapkan.</div>
+                        <form onsubmit="submitAtkGo(event)">
+                            <div class="form-group"><label>Nama Pemohon</label><input type="text" id="atk-requester" required placeholder="Contoh: Rian Utama"></div>
+                            <div class="form-group"><label>Divisi / Departemen</label><input type="text" id="atk-division" required placeholder="Contoh: Sales"></div>
+                            <div class="form-group">
+                                <label>Jenis Barang ATK</label>
+                                <select id="atk-item" required>
+                                    <option value="">-- Pilih Barang --</option>
+                                    <option>Kertas A4</option>
+                                    <option>Pulpen</option>
+                                    <option>Pensil</option>
+                                    <option>Spidol Whiteboard</option>
+                                    <option>Stapler & Isi Staples</option>
+                                    <option>Tinta / Toner Printer</option>
+                                    <option>Amplop</option>
+                                    <option>Map / Folder</option>
+                                    <option>Lainnya</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Jumlah</label><input type="number" id="atk-qty" min="1" required placeholder="Contoh: 5"></div>
+                            <div class="form-group"><label>Keterangan / Keperluan</label><input type="text" id="atk-note" placeholder="Contoh: Kebutuhan rapat mingguan"></div>
+                            <button type="submit" class="btn-corporate" style="margin-top: 10px;">Kirim Pengajuan ke Logistik</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- MENU 5: ASSET GO — DATABASE ASET & REGISTRASI ASET BARU -->
+                <div id="asset-go" class="page-section">
+                    <div class="dashboard-grid" style="grid-template-columns: 1fr 1.6fr;">
+                        <!-- Form Registrasi Aset Baru -->
+                        <div class="form-card" style="max-width: 100%;">
+                            <h3 style="margin-bottom: 20px; color: #fff; font-size: 18px;">Registrasi Aset Baru</h3>
+                            <div class="form-note">Setiap aset yang diregistrasi akan mendapatkan <b>kode aset unik</b> secara otomatis oleh sistem berdasarkan kategori (contoh: <b>AST-LTP-004</b> untuk Laptop).</div>
+                            <form onsubmit="submitAssetRegister(event)">
+                                <div class="form-group">
+                                    <label>Kategori Aset</label>
+                                    <select id="asset-category" required>
+                                        <option value="">-- Pilih Kategori --</option>
+                                        <option value="Laptop">Laptop</option>
+                                        <option value="Komputer">Komputer / PC</option>
+                                        <option value="Monitor">Monitor</option>
+                                        <option value="Printer">Printer</option>
+                                        <option value="Meja">Meja</option>
+                                        <option value="Kursi">Kursi</option>
+                                        <option value="Lemari">Lemari / Kabinet</option>
+                                        <option value="AC">AC / Pendingin Ruangan</option>
+                                        <option value="Proyektor">Proyektor</option>
+                                        <option value="Lainnya">Peralatan Kantor Lainnya</option>
+                                    </select>
+                                </div>
+                                <div class="form-group"><label>Nama / Merek Aset</label><input type="text" id="asset-name" required placeholder="Contoh: Laptop Dell Latitude 5420"></div>
+                                <div class="form-group"><label>Spesifikasi / Keterangan</label><input type="text" id="asset-spec" placeholder="Contoh: i5, 8GB RAM, 256GB SSD"></div>
+                                <div class="form-group"><label>Lokasi Penempatan</label><input type="text" id="asset-location" required placeholder="Contoh: Lantai 2 - Ruang IT"></div>
+                                <div class="form-group"><label>Penanggung Jawab</label><input type="text" id="asset-pic" required placeholder="Contoh: Andi Wijaya (GA)"></div>
+                                <div class="form-group">
+                                    <label>Kondisi Awal Aset</label>
+                                    <select id="asset-status">
+                                        <option value="active">Aktif / Baik</option>
+                                        <option value="maintenance">Dalam Perbaikan</option>
+                                        <option value="rejected">Rusak</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn-corporate" style="margin-top: 10px;">Registrasikan Aset</button>
+                            </form>
+                        </div>
+
+                        <!-- Database Aset -->
+                        <div>
+                            <div class="toolbar">
+                                <input type="text" id="asset-search-input" placeholder="Cari kode aset, nama, atau PIC..." oninput="onAssetSearchInput(this.value)">
+                                <select id="asset-filter-category" onchange="onAssetFilterCategory(this.value)">
+                                    <option value="all">Semua Kategori</option>
+                                    <option value="Laptop">Laptop</option>
+                                    <option value="Komputer">Komputer / PC</option>
+                                    <option value="Monitor">Monitor</option>
+                                    <option value="Printer">Printer</option>
+                                    <option value="Meja">Meja</option>
+                                    <option value="Kursi">Kursi</option>
+                                    <option value="Lemari">Lemari / Kabinet</option>
+                                    <option value="AC">AC / Pendingin Ruangan</option>
+                                    <option value="Proyektor">Proyektor</option>
+                                    <option value="Lainnya">Lainnya</option>
+                                </select>
+                                <select id="asset-filter-status" onchange="onAssetFilterStatus(this.value)">
+                                    <option value="all">Semua Kondisi</option>
+                                    <option value="active">Aktif / Baik</option>
+                                    <option value="maintenance">Dalam Perbaikan</option>
+                                    <option value="rejected">Rusak</option>
+                                </select>
+                                <button class="btn-outline" onclick="exportAssetsCSV()">⬇ Export CSV</button>
+                            </div>
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Kode Aset</th>
+                                            <th>Kategori</th>
+                                            <th>Nama Aset</th>
+                                            <th>Lokasi</th>
+                                            <th>PIC</th>
+                                            <th>Kondisi</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="assets-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MENU 6: LIVE DRIVER TRACKING (PETA NYATA LEAFLET.JS, MULTI-ARMADA) -->
+                <div id="driver-tracking" class="page-section">
+                    <div class="tracking-layout">
+                        <!-- Panel Telemetri -->
+                        <div class="telemetry-panel">
+                            <h4 style="font-size: 15px; font-weight: 600; color: #fff;">Telemetri Kendaraan</h4>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label>Pilih Armada Aktif</label>
+                                <select id="tracking-vehicle-select" onchange="switchTrackingVehicle(this.value)"></select>
+                            </div>
+                            <div class="tele-box">
+                                <span>PENGEMUDI AKTIF</span>
+                                <p id="track-name">Ahmad Subarjo</p>
+                            </div>
+                            <div class="tele-box">
+                                <span>KECEPATAN REAL-TIME</span>
+                                <p id="track-speed" style="color: #34d399;">48 Km/Jam</p>
+                            </div>
+                            <div class="tele-box">
+                                <span>STATUS PERJALANAN</span>
+                                <p id="track-status" style="font-size: 14px; color: #60a5fa;">Menuju Tujuan</p>
+                            </div>
+                            <div class="tele-box">
+                                <span>ESTIMASI TIBA (ETA)</span>
+                                <p id="track-eta" style="font-size: 15px; color: #fbbf24;">6 Menit Lagi</p>
+                            </div>
+                            <div class="tele-box">
+                                <span>KOORDINAT GPS</span>
+                                <p style="font-size: 12px; font-family: monospace;" id="track-coord">-6.2088, 106.8456</p>
+                            </div>
+                        </div>
+
+                        <!-- Peta Nyata Leaflet Container -->
+                        <div id="map-viewport"></div>
+                    </div>
+                </div>
+
+                <!-- MENU 7: STATUS PENGAJUAN (DINAMIS: SEARCH, FILTER, SORT, EXPORT, PAGINATION) -->
+                <div id="status-pengajuan" class="page-section">
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="font-size: 18px; font-weight: 600; color: #fff;">Daftar Log Pengajuan Sistem Terkini</h3>
+                        <p style="font-size: 13px; color: var(--text-muted);">Menampilkan seluruh riwayat pengajuan lintas fitur secara transparan dan real-time.</p>
+                    </div>
+
+                    <div class="toolbar">
+                        <input type="text" id="search-input" placeholder="Cari ID, detail, atau nama pemohon..." oninput="onSearchInput(this.value)">
+                        <select id="filter-module" onchange="onFilterModule(this.value)">
+                            <option value="all">Semua Modul</option>
+                            <option value="Drive Go">Drive Go</option>
+                            <option value="Meeting Go">Meeting Go</option>
+                            <option value="Reimburse Go">Reimburse Go</option>
+                            <option value="ATK Go">ATK Go</option>
+                        </select>
+                        <select id="filter-status" onchange="onFilterStatus(this.value)">
+                            <option value="all">Semua Status</option>
+                            <option value="pending-logistik">Review Admin Logistik</option>
+                            <option value="pending-manager">Review Manager</option>
+                            <option value="approved">Disetujui</option>
+                            <option value="completed">Selesai</option>
+                            <option value="paid">Dibayar</option>
+                            <option value="rejected">Ditolak</option>
+                        </select>
+                        <select id="sort-select" onchange="onSortChange(this.value)">
+                            <option value="newest">Urutkan: Terbaru</option>
+                            <option value="oldest">Urutkan: Terlama</option>
+                            <option value="id">Urutkan: ID</option>
+                            <option value="module">Urutkan: Modul</option>
+                        </select>
+                        <button class="btn-outline" onclick="exportCSV()">⬇ Export CSV</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID Transaksi</th>
+                                    <th>Modul Layanan</th>
+                                    <th>Detail / Objek Pengajuan</th>
+                                    <th>Pemohon & Divisi</th>
+                                    <th>Status Sistem</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="submissions-tbody"></tbody>
+                        </table>
+                        <div class="pagination" id="pagination-controls"></div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- Leaflet JS untuk Peta Nyata -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- SCRIPT APLIKASI -->
+    <script>
+        /* ==========================================================
+           1. STATE MANAGEMENT
+           ========================================================== */
+        const users = {
+            karyawan:       { name: 'Karyawan Perusahaan',    role: 'Karyawan',            canApprove: false, stage: null                },
+            admin_logistik: { name: 'Admin Divisi Logistik',  role: 'Admin Divisi Logistik', canApprove: true,  stage: 'pending-logistik' },
+            manager:        { name: 'Manager',                role: 'Manager',              canApprove: true,  stage: 'pending-manager'  }
+        };
+        let currentUser = null;
+
+        /* Menu yang dapat diakses oleh masing-masing role */
+        const ROLE_MENU_ACCESS = {
+            karyawan:       ['dashboard', 'drive-go', 'meeting-go', 'reimburse-go', 'atk-go', 'driver-tracking', 'status-pengajuan'],
+            admin_logistik: ['dashboard', 'drive-go', 'meeting-go', 'reimburse-go', 'atk-go', 'asset-go', 'driver-tracking', 'status-pengajuan'],
+            manager:        ['dashboard', 'drive-go', 'meeting-go', 'reimburse-go', 'atk-go', 'asset-go', 'driver-tracking', 'status-pengajuan']
+        };
+
+        let vehicles = [
+            { id: 'VH-01', name: 'Toyota Avanza - B 1234 ABC',        capacity: '7 Penumpang',            driver: 'Ahmad Subarjo',   status: 'available'   },
+            { id: 'VH-02', name: 'Toyota Innova Zenix - B 5678 DEF',  capacity: 'VIP Eksekutif',          driver: 'Budi Santoso',    status: 'available'   },
+            { id: 'VH-03', name: 'Honda CR-V - B 9012 GHI',           capacity: 'Manajerial Operasional', driver: 'Joko Prasetyo',   status: 'in-use'      },
+            { id: 'VH-04', name: 'Mitsubishi Xpander - B 3456 JKL',   capacity: '7 Penumpang',            driver: 'Dedi Kurniawan',  status: 'maintenance' }
+        ];
+
+        let rooms = [
+            { id: 'RM-01', name: 'Ruang Ballroom Utama',   floor: 'Lantai 2', capacity: 50, bookings: [] },
+            { id: 'RM-02', name: 'Ruang Eksekutif Vicon',  floor: 'Lantai 3', capacity: 12, bookings: [] },
+            { id: 'RM-03', name: 'Ruang Diskusi Kreatif',  floor: 'Lantai 1', capacity: 6,  bookings: [] }
+        ];
+
+        const ASSET_CATEGORY_CODE = {
+            'Laptop':     'LTP',
+            'Komputer':   'PCU',
+            'Monitor':    'MNT',
+            'Printer':    'PRN',
+            'Meja':       'MJA',
+            'Kursi':      'KRS',
+            'Lemari':     'LMR',
+            'AC':         'ACU',
+            'Proyektor':  'PRJ',
+            'Lainnya':    'LNY'
+        };
+
+        const ASSET_STATUS_MAP = {
+            'active':      { label: 'Aktif / Baik',     class: 'approved' },
+            'maintenance': { label: 'Dalam Perbaikan',  class: 'pending'  },
+            'rejected':    { label: 'Rusak',            class: 'rejected' }
+        };
+
+        let assets = [
+            { code: 'AST-LTP-001', category: 'Laptop', name: 'Dell Latitude 5420',        spec: 'i5, 8GB RAM, 256GB SSD', location: 'Lantai 2 - Ruang IT',      pic: 'Andi Wijaya (IT)',     status: 'active',      registeredAt: Date.now() - 1000*60*60*24*30 },
+            { code: 'AST-MJA-001', category: 'Meja',   name: 'Meja Kerja Kayu Solid',      spec: '120 x 60 cm',            location: 'Lantai 1 - Ruang Staff',   pic: 'General Affair',       status: 'active',      registeredAt: Date.now() - 1000*60*60*24*90 },
+            { code: 'AST-KRS-001', category: 'Kursi',  name: 'Kursi Kantor Ergonomis',     spec: 'Adjustable, mesh back',  location: 'Lantai 1 - Ruang Staff',   pic: 'General Affair',       status: 'maintenance', registeredAt: Date.now() - 1000*60*60*24*60 },
+            { code: 'AST-PRN-001', category: 'Printer', name: 'Epson L3210 All-in-One',    spec: 'Print/Scan/Copy',        location: 'Lantai 2 - Ruang Admin',   pic: 'Siti Aminah (Sec-Corp)', status: 'active',    registeredAt: Date.now() - 1000*60*60*24*10 }
+        ];
+
+        function generateAssetCode(category) {
+            const prefix = ASSET_CATEGORY_CODE[category] || 'AST';
+            const existingCount = assets.filter(a => a.code.startsWith('AST-' + prefix + '-')).length;
+            const seq = String(existingCount + 1).padStart(3, '0');
+            return `AST-${prefix}-${seq}`;
+        }
+
+        const STATUS_MAP = {
+            'approved':         { label: 'Disetujui',              class: 'approved' },
+            'pending-logistik': { label: 'Review Admin Logistik',  class: 'pending'  },
+            'pending-manager':  { label: 'Review Manager',         class: 'pending'  },
+            'paid':             { label: 'Dibayar',                class: 'approved' },
+            'completed':        { label: 'Selesai',                class: 'approved' },
+            'rejected':         { label: 'Ditolak',                class: 'rejected' }
+        };
+
+        let submissionCounter = 1005;
+
+        let submissions = [
+            { id: '#LH-1001', module: 'Drive Go',     detail: 'Toyota Avanza B 1234 ABC (Kunjungan Klien)',       requester: 'Rian Utama',      division: 'Sales',     status: 'completed',        vehicleId: null, timestamp: Date.now() - 1000*60*5   },
+            { id: '#LH-1002', module: 'Meeting Go',   detail: 'Ruang Ballroom Utama (Rapat Direksi)',             requester: 'Siti Aminah',     division: 'Sec-Corp',  status: 'approved',         timestamp: Date.now() - 1000*60*30  },
+            { id: '#LH-1003', module: 'Reimburse Go', detail: 'BBM & Parkir Tol Luar Kota (Rp 750.000)',          requester: 'Deni Firmansyah', division: 'Risk',      status: 'pending-manager',  nominal: 750000, timestamp: Date.now() - 1000*60*60  },
+            { id: '#LH-1004', module: 'Drive Go',     detail: 'Innova Zenix B 5678 DEF (Antar Tamu VIP)',         requester: 'Budi Santoso',    division: 'GA',        status: 'completed',        vehicleId: null, timestamp: Date.now() - 1000*60*90  },
+            { id: '#LH-1005', module: 'ATK Go',       detail: 'Kertas A4 x5 — Kebutuhan cetak laporan bulanan',   requester: 'Lina Marlina',    division: 'Data Team', status: 'pending-logistik', timestamp: Date.now() - 1000*60*120 }
+        ];
+
+        function nextId() {
+            submissionCounter++;
+            return '#LH-' + submissionCounter;
+        }
+
+        /* ==========================================================
+           2. INISIALISASI APLIKASI & PEMILIHAN ROLE
+           ========================================================== */
+        function applyRoleMenus() {
+            if (!currentUser) return;
+            const allowed = ROLE_MENU_ACCESS[currentUser.username] || [];
+            document.querySelectorAll('.sidebar-menu li[data-page]').forEach(li => {
+                const page = li.getAttribute('data-page');
+                li.style.display = allowed.includes(page) ? 'flex' : 'none';
+            });
+
+            const activeSection = document.querySelector('.page-section.active');
+            if (activeSection && !allowed.includes(activeSection.id)) {
+                switchPage('dashboard');
+            }
+        }
+
+        function switchRole(uname) {
+            const u = users[uname];
+            if (!u) return;
+            currentUser = { username: uname, ...u };
+            document.getElementById('user-display').innerText = `${u.name} (${u.role})`;
+            document.getElementById('notif-dropdown').classList.remove('show');
+            applyRoleMenus();
+            refreshAll();
+        }
+
+        function initApp() {
+            document.getElementById('role-select').value = 'karyawan';
+            switchRole('karyawan');
+        }
+
+        /* ==========================================================
+           3. NAVIGASI HALAMAN
+           ========================================================== */
+        let mapInitialized = false;
+        let map;
+
+        function switchPage(pageId, event) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu li').forEach(item => item.classList.remove('active'));
+
+            document.getElementById(pageId).classList.add('active');
+            const targetLi = event ? event.currentTarget : document.querySelector(`.sidebar-menu li[data-page="${pageId}"]`);
+            if (targetLi) targetLi.classList.add('active');
+
+            const titles = {
+                'dashboard': 'Command Dashboard',
+                'drive-go': 'Drive Go - Peminjaman Mobil Operasional',
+                'meeting-go': 'Meeting Go - Reservasi Ruang Rapat',
+                'reimburse-go': 'Reimburse Go - Klaim Biaya Operasional',
+                'atk-go': 'ATK Go - Permintaan Alat Tulis Kantor ke Logistik',
+                'asset-go': 'Asset Go - Database & Registrasi Aset Kantor',
+                'driver-tracking': 'Live Fleet Tracking System',
+                'status-pengajuan': 'Log Status Pengajuan Terpadu'
+            };
+            document.getElementById('page-title').innerText = titles[pageId];
+
+            if (pageId === 'drive-go') renderVehicleSelect();
+            if (pageId === 'meeting-go') renderRoomSelect();
+            if (pageId === 'status-pengajuan') renderSubmissionsTable();
+            if (pageId === 'asset-go') renderAssetTable();
+
+            if (pageId === 'driver-tracking') {
+                renderTrackingVehicleSelect();
+                if (!mapInitialized) {
+                    setTimeout(initRealMap, 200);
+                }
+            }
+        }
+
+        function jumpToStatusPage() {
+            document.getElementById('notif-dropdown').classList.remove('show');
+            const targetLi = document.querySelector('.sidebar-menu li[data-page="status-pengajuan"]');
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu li').forEach(item => item.classList.remove('active'));
+            document.getElementById('status-pengajuan').classList.add('active');
+            if (targetLi) targetLi.classList.add('active');
+            document.getElementById('page-title').innerText = 'Log Status Pengajuan Terpadu';
+            filterStatus = (currentUser && currentUser.stage) ? currentUser.stage : 'all';
+            document.getElementById('filter-status').value = filterStatus;
+            renderSubmissionsTable();
+        }
+
+        /* ==========================================================
+           4. TOAST NOTIFICATIONS
+           ========================================================== */
+        function showToast(message, type) {
+            type = type || 'success';
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        /* ==========================================================
+           5. DRIVE GO — FORM + KETERSEDIAAN ARMADA
+           ========================================================== */
+        function renderVehicleSelect() {
+            const sel = document.getElementById('drive-vehicle-select');
+            if (!sel) return;
+            const available = vehicles.filter(v => v.status === 'available');
+            if (available.length === 0) {
+                sel.innerHTML = '<option value="">-- Tidak ada armada tersedia saat ini --</option>';
+            } else {
+                sel.innerHTML = available.map(v =>
+                    `<option value="${v.id}">${v.name} (${v.capacity})</option>`
+                ).join('');
+            }
+        }
+
+        function submitDriveGo(e) {
+            e.preventDefault();
+            const requester = document.getElementById('drive-requester').value.trim();
+            const purpose = document.getElementById('drive-purpose').value.trim();
+            const vehicleId = document.getElementById('drive-vehicle-select').value;
+            const schedule = document.getElementById('drive-schedule').value;
+
+            if (!vehicleId) {
+                showToast('Tidak ada armada tersedia untuk dipilih saat ini.', 'warning');
+                return;
+            }
+
+            const vehicle = vehicles.find(v => v.id === vehicleId);
+            vehicle.status = 'in-use';
+
+            const id = nextId();
+            submissions.unshift({
+                id, module: 'Drive Go',
+                detail: `${vehicle.name} (${purpose})`,
+                requester, division: currentUser.role,
+                status: 'pending-logistik', vehicleId,
+                timestamp: Date.now()
+            });
+
+            showToast(`Pengajuan ${id} berhasil dikirim, menunggu review Admin Divisi Logistik.`, 'success');
+            e.target.reset();
+            refreshAll();
+        }
+
+        /* ==========================================================
+           6. MEETING GO — FORM + DETEKSI KONFLIK JADWAL
+           ========================================================== */
+        function renderRoomSelect() {
+            const sel = document.getElementById('meeting-room-select');
+            if (!sel) return;
+            sel.innerHTML = rooms.map(r =>
+                `<option value="${r.id}">${r.name} (${r.floor} - Kapasitas ${r.capacity} Orang)</option>`
+            ).join('');
+        }
+
+        function submitMeetingGo(e) {
+            e.preventDefault();
+            const dept = document.getElementById('meeting-dept').value.trim();
+            const agenda = document.getElementById('meeting-agenda').value.trim();
+            const roomId = document.getElementById('meeting-room-select').value;
+            const start = document.getElementById('meeting-start').value;
+            const end = document.getElementById('meeting-end').value;
+
+            if (new Date(end) <= new Date(start)) {
+                showToast('Waktu selesai rapat harus setelah waktu mulai.', 'warning');
+                return;
+            }
+
+            const room = rooms.find(r => r.id === roomId);
+            const conflict = room.bookings.some(b => start < b.end && end > b.start);
+            if (conflict) {
+                showToast(`Bentrok jadwal! ${room.name} sudah dipesan pada slot waktu tersebut.`, 'danger');
+                return;
+            }
+
+            const invitationInput = document.getElementById('meeting-invitation-file');
+            if (!invitationInput.files.length) {
+                showToast('Lampiran bukti undangan meeting/kegiatan wajib diunggah.', 'warning');
+                return;
+            }
+            const invitationFileName = invitationInput.files[0].name;
+
+            room.bookings.push({ start, end });
+            const id = nextId();
+            submissions.unshift({
+                id, module: 'Meeting Go',
+                detail: `${room.name} (${agenda}) — Lampiran: ${invitationFileName}`,
+                requester: dept, division: dept,
+                status: 'pending-logistik',
+                timestamp: Date.now()
+            });
+
+            showToast(`Reservasi ${id} untuk ${room.name} tersimpan, menunggu review Admin Divisi Logistik.`, 'success');
+            e.target.reset();
+            refreshAll();
+        }
+
+        /* ==========================================================
+           7. REIMBURSE GO — FORM + ALUR APPROVAL BERJENJANG
+           ========================================================== */
+        function submitReimburseGo(e) {
+            e.preventDefault();
+            const category = document.getElementById('reimburse-category').value;
+            const nominal = Number(document.getElementById('reimburse-nominal').value);
+            const tanggalStruk = document.getElementById('reimburse-tanggal-struk').value;
+            const bank = document.getElementById('reimburse-bank').value;
+            const rekening = document.getElementById('reimburse-rekening').value.trim();
+            const nama = document.getElementById('reimburse-nama').value.trim();
+            const fileInput = document.getElementById('reimburse-file');
+
+            if (!bank) {
+                showToast('Silakan pilih bank tujuan transfer.', 'warning');
+                return;
+            }
+
+            if (!tanggalStruk) {
+                showToast('Silakan isi tanggal struk/bukti pembayaran.', 'warning');
+                return;
+            }
+
+            const strukDate = new Date(tanggalStruk);
+            const today = new Date();
+            strukDate.setHours(0, 0, 0, 0);
+            today.setHours(0, 0, 0, 0);
+
+            if (strukDate > today) {
+                showToast('Tanggal struk tidak boleh melebihi hari ini.', 'warning');
+                return;
+            }
+
+            const batasKlaim = new Date(strukDate);
+            batasKlaim.setMonth(batasKlaim.getMonth() + 1);
+            if (today > batasKlaim) {
+                showToast('Klaim ditolak: tanggal struk sudah lebih dari 1 bulan sejak dibayarkan.', 'danger');
+                return;
+            }
+
+            const fileName = fileInput.files.length ? fileInput.files[0].name : 'tanpa lampiran';
+            const formattedNominal = 'Rp ' + nominal.toLocaleString('id-ID');
+            const formattedTanggalStruk = strukDate.toLocaleDateString('id-ID');
+            const id = nextId();
+
+            submissions.unshift({
+                id, module: 'Reimburse Go',
+                detail: `${category} (${formattedNominal}, Struk ${formattedTanggalStruk}, ${bank} ${rekening} a.n ${nama})`,
+                requester: nama, division: currentUser.role,
+                status: 'pending-logistik', nominal,
+                timestamp: Date.now()
+            });
+
+            showToast(`Klaim ${id} (${fileName}) berhasil diunggah, menunggu review Admin Divisi Logistik.`, 'success');
+            e.target.reset();
+            refreshAll();
+        }
+
+        /* ==========================================================
+           7C. ATK GO — PENGAJUAN ATK KE DIVISI LOGISTIK
+           ========================================================== */
+        function submitAtkGo(e) {
+            e.preventDefault();
+            const requester = document.getElementById('atk-requester').value.trim();
+            const division = document.getElementById('atk-division').value.trim();
+            const item = document.getElementById('atk-item').value;
+            const qty = Number(document.getElementById('atk-qty').value);
+            const note = document.getElementById('atk-note').value.trim();
+
+            if (!item) {
+                showToast('Silakan pilih jenis barang ATK terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const id = nextId();
+            submissions.unshift({
+                id, module: 'ATK Go',
+                detail: `${item} x${qty}${note ? ' — ' + note : ''}`,
+                requester, division,
+                status: 'pending-logistik',
+                timestamp: Date.now()
+            });
+
+            showToast(`Pengajuan ${id} berhasil dikirim ke Divisi Logistik.`, 'success');
+            e.target.reset();
+            refreshAll();
+        }
+
+        /* ==========================================================
+           7B. ASSET GO — DATABASE ASET & REGISTRASI ASET BARU
+           ========================================================== */
+        let assetSearchQuery = '';
+        let assetFilterCategory = 'all';
+        let assetFilterStatus = 'all';
+
+        function submitAssetRegister(e) {
+            e.preventDefault();
+            const category = document.getElementById('asset-category').value;
+            const name = document.getElementById('asset-name').value.trim();
+            const spec = document.getElementById('asset-spec').value.trim();
+            const location = document.getElementById('asset-location').value.trim();
+            const pic = document.getElementById('asset-pic').value.trim();
+            const status = document.getElementById('asset-status').value;
+
+            if (!category) {
+                showToast('Silakan pilih kategori aset terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const code = generateAssetCode(category);
+            assets.unshift({
+                code, category, name, spec, location, pic, status,
+                registeredAt: Date.now()
+            });
+
+            showToast(`Aset berhasil diregistrasi dengan kode ${code}.`, 'success');
+            e.target.reset();
+            refreshAll();
+        }
+
+        function getFilteredAssets() {
+            let list = assets.slice();
+
+            if (assetSearchQuery.trim()) {
+                const q = assetSearchQuery.toLowerCase();
+                list = list.filter(a =>
+                    a.code.toLowerCase().includes(q) ||
+                    a.name.toLowerCase().includes(q) ||
+                    a.pic.toLowerCase().includes(q)
+                );
+            }
+            if (assetFilterCategory !== 'all') list = list.filter(a => a.category === assetFilterCategory);
+            if (assetFilterStatus !== 'all') list = list.filter(a => a.status === assetFilterStatus);
+
+            list.sort((a, b) => b.registeredAt - a.registeredAt);
+            return list;
+        }
+
+        function onAssetSearchInput(v) { assetSearchQuery = v; renderAssetTable(); }
+        function onAssetFilterCategory(v) { assetFilterCategory = v; renderAssetTable(); }
+        function onAssetFilterStatus(v) { assetFilterStatus = v; renderAssetTable(); }
+
+        function setAssetStatus(code, status) {
+            const asset = assets.find(a => a.code === code);
+            if (!asset) return;
+            asset.status = status;
+            showToast(`Kondisi aset ${code} diperbarui menjadi "${ASSET_STATUS_MAP[status].label}".`, 'success');
+            refreshAll();
+        }
+
+        function deleteAsset(code) {
+            assets = assets.filter(a => a.code !== code);
+            showToast(`Aset ${code} dihapus dari database.`, 'danger');
+            refreshAll();
+        }
+
+        function renderAssetTable() {
+            const tbody = document.getElementById('assets-tbody');
+            if (!tbody) return;
+
+            const list = getFilteredAssets();
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--text-muted);">Tidak ada data aset yang cocok dengan pencarian/filter.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(a => {
+                const st = ASSET_STATUS_MAP[a.status] || { label: a.status, class: 'pending' };
+                const canManage = currentUser && currentUser.canApprove;
+                let actions = '<span style="color:var(--text-muted); font-size:11px;">—</span>';
+                if (canManage) {
+                    actions = `
+                        <select class="btn-sm" style="padding:5px 8px; background:rgba(7,13,27,0.6); color:#fff; border:1px solid var(--corp-border); border-radius:6px;" onchange="setAssetStatus('${a.code}', this.value)">
+                            <option value="active" ${a.status === 'active' ? 'selected' : ''}>Aktif / Baik</option>
+                            <option value="maintenance" ${a.status === 'maintenance' ? 'selected' : ''}>Dalam Perbaikan</option>
+                            <option value="rejected" ${a.status === 'rejected' ? 'selected' : ''}>Rusak</option>
+                        </select>
+                        <button class="btn-sm btn-reject" onclick="deleteAsset('${a.code}')">🗑 Hapus</button>`;
+                }
+                return `<tr>
+                    <td><strong>${a.code}</strong></td>
+                    <td>${a.category}</td>
+                    <td>${a.name}${a.spec ? `<br><span style="font-size:11px; color:var(--text-muted);">${a.spec}</span>` : ''}</td>
+                    <td>${a.location}</td>
+                    <td>${a.pic}</td>
+                    <td><span class="badge ${st.class}">${st.label}</span></td>
+                    <td>${actions}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function exportAssetsCSV() {
+            const rows = getFilteredAssets();
+            let csv = 'Kode Aset,Kategori,Nama Aset,Spesifikasi,Lokasi,PIC,Kondisi\n';
+            rows.forEach(a => {
+                const st = ASSET_STATUS_MAP[a.status] || { label: a.status };
+                const safeName = a.name.replace(/"/g, '""');
+                const safeSpec = (a.spec || '').replace(/"/g, '""');
+                csv += `"${a.code}","${a.category}","${safeName}","${safeSpec}","${a.location}","${a.pic}","${st.label}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a2 = document.createElement('a');
+            a2.href = url;
+            a2.download = 'database_aset_export.csv';
+            document.body.appendChild(a2);
+            a2.click();
+            a2.remove();
+            URL.revokeObjectURL(url);
+            showToast('Data aset berhasil diekspor ke CSV.', 'success');
+        }
+
+        /* ==========================================================
+           8. WORKFLOW APPROVAL BERJENJANG
+           (Karyawan mengajukan → Admin Divisi Logistik review →
+            Manager approval akhir)
+           ========================================================== */
+        function freeVehicle(vehicleId) {
+            const v = vehicles.find(v => v.id === vehicleId);
+            if (v) v.status = 'available';
+        }
+
+        function canActOnSubmission(sub) {
+            if (!currentUser || !currentUser.stage) return false;
+            return sub.status === currentUser.stage;
+        }
+
+        function approveSubmission(id) {
+            const sub = submissions.find(s => s.id === id);
+            if (!sub) return;
+
+            if (!canActOnSubmission(sub)) {
+                showToast('Anda tidak memiliki wewenang untuk memproses pengajuan pada tahap ini.', 'warning');
+                return;
+            }
+
+            if (sub.status === 'pending-logistik') {
+                sub.status = 'pending-manager';
+                showToast(`${id} disetujui Admin Divisi Logistik, diteruskan ke Manager untuk approval akhir.`, 'success');
+            } else if (sub.status === 'pending-manager') {
+                if (sub.module === 'Reimburse Go') {
+                    sub.status = 'paid';
+                    showToast(`${id} disetujui Manager dan dibayarkan oleh Keuangan.`, 'success');
+                } else if (sub.module === 'ATK Go') {
+                    sub.status = 'completed';
+                    showToast(`${id} disetujui Manager, barang ATK siap disiapkan Logistik.`, 'success');
+                } else {
+                    sub.status = 'approved';
+                    showToast(`${id} disetujui final oleh Manager.`, 'success');
+                }
+            }
+            refreshAll();
+        }
+
+        function rejectSubmission(id) {
+            const sub = submissions.find(s => s.id === id);
+            if (!sub) return;
+
+            if (!canActOnSubmission(sub)) {
+                showToast('Anda tidak memiliki wewenang untuk menolak pengajuan pada tahap ini.', 'warning');
+                return;
+            }
+
+            sub.status = 'rejected';
+            if (sub.module === 'Drive Go' && sub.vehicleId) freeVehicle(sub.vehicleId);
+            showToast(`${id} ditolak oleh ${currentUser.role}.`, 'danger');
+            refreshAll();
+        }
+
+        function completeDrive(id) {
+            const sub = submissions.find(s => s.id === id);
+            if (!sub) return;
+            sub.status = 'completed';
+            if (sub.vehicleId) freeVehicle(sub.vehicleId);
+            showToast(`${id} selesai, kendaraan telah kembali dan siap digunakan.`, 'success');
+            refreshAll();
+        }
+
+        /* ==========================================================
+           9. TABEL STATUS PENGAJUAN — SEARCH / FILTER / SORT / PAGINASI
+           ========================================================== */
+        let searchQuery = '';
+        let filterModule = 'all';
+        let filterStatus = 'all';
+        let sortMode = 'newest';
+        let currentPage = 1;
+        const PAGE_SIZE = 5;
+
+        function onSearchInput(v) { searchQuery = v; currentPage = 1; renderSubmissionsTable(); }
+        function onFilterModule(v) { filterModule = v; currentPage = 1; renderSubmissionsTable(); }
+        function onFilterStatus(v) { filterStatus = v; currentPage = 1; renderSubmissionsTable(); }
+        function onSortChange(v) { sortMode = v; currentPage = 1; renderSubmissionsTable(); }
+        function goToPage(p) { currentPage = p; renderSubmissionsTable(); }
+
+        function getFilteredSubmissions() {
+            let list = submissions.slice();
+
+            if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                list = list.filter(s =>
+                    s.id.toLowerCase().includes(q) ||
+                    s.detail.toLowerCase().includes(q) ||
+                    s.requester.toLowerCase().includes(q)
+                );
+            }
+            if (filterModule !== 'all') list = list.filter(s => s.module === filterModule);
+            if (filterStatus !== 'all') list = list.filter(s => s.status === filterStatus);
+
+            if (sortMode === 'newest') list.sort((a, b) => b.timestamp - a.timestamp);
+            else if (sortMode === 'oldest') list.sort((a, b) => a.timestamp - b.timestamp);
+            else if (sortMode === 'id') list.sort((a, b) => a.id.localeCompare(b.id));
+            else if (sortMode === 'module') list.sort((a, b) => a.module.localeCompare(b.module));
+
+            return list;
+        }
+
+        function renderSubmissionsTable() {
+            const tbody = document.getElementById('submissions-tbody');
+            const pag = document.getElementById('pagination-controls');
+            if (!tbody || !pag) return;
+
+            const all = getFilteredSubmissions();
+            const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const pageItems = all.slice(start, start + PAGE_SIZE);
+
+            if (pageItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:36px; color:var(--text-muted);">Tidak ada data pengajuan yang cocok dengan pencarian/filter.</td></tr>';
+            } else {
+                tbody.innerHTML = pageItems.map(s => {
+                    const st = STATUS_MAP[s.status] || { label: s.status, class: 'pending' };
+                    let actions = '<span style="color:var(--text-muted); font-size:11px;">—</span>';
+
+                    if (canActOnSubmission(s)) {
+                        actions = `<button class="btn-sm btn-approve" onclick="approveSubmission('${s.id}')">✓ Setujui</button>
+                                   <button class="btn-sm btn-reject" onclick="rejectSubmission('${s.id}')">✕ Tolak</button>`;
+                    } else if (s.status === 'approved' && s.module === 'Drive Go' && currentUser && currentUser.canApprove) {
+                        actions = `<button class="btn-sm btn-approve" onclick="completeDrive('${s.id}')">🏁 Selesaikan</button>`;
+                    } else if (s.status === 'pending-logistik' || s.status === 'pending-manager') {
+                        actions = '<span style="color:var(--text-muted); font-size:11px;">Menunggu role lain</span>';
+                    }
+
+                    return `<tr>
+                        <td><strong>${s.id}</strong></td>
+                        <td>${s.module}</td>
+                        <td>${s.detail}</td>
+                        <td>${s.requester} (${s.division})</td>
+                        <td><span class="badge ${st.class}">${st.label}</span></td>
+                        <td>${actions}</td>
+                    </tr>`;
+                }).join('');
+            }
+
+            let pagHtml = `<span class="pagination-info">Menampilkan ${pageItems.length} dari ${all.length} data</span>`;
+            pagHtml += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">‹ Prev</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                pagHtml += `<button class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+            pagHtml += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">Next ›</button>`;
+            pag.innerHTML = pagHtml;
+        }
+
+        function exportCSV() {
+            const rows = getFilteredSubmissions();
+            let csv = 'ID,Modul,Detail,Pemohon,Divisi,Status\n';
+            rows.forEach(s => {
+                const statusLabel = (STATUS_MAP[s.status] && STATUS_MAP[s.status].label) || s.status;
+                const safeDetail = s.detail.replace(/"/g, '""');
+                csv += `"${s.id}","${s.module}","${safeDetail}","${s.requester}","${s.division}","${statusLabel}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'log_pengajuan_export.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Data pengajuan berhasil diekspor ke CSV.', 'success');
+        }
+
+        /* ==========================================================
+           10. NOTIFIKASI BEL + BADGE SIDEBAR
+           ========================================================== */
+        function toggleNotifDropdown() {
+            document.getElementById('notif-dropdown').classList.toggle('show');
+        }
+
+        function getActionablePendingForCurrentUser() {
+            if (!currentUser || !currentUser.stage) return [];
+            return submissions.filter(s => s.status === currentUser.stage);
+        }
+
+        function renderNotifDropdown() {
+            const dd = document.getElementById('notif-dropdown');
+            if (!dd) return;
+
+            if (!currentUser || !currentUser.canApprove) {
+                dd.innerHTML = '<div class="notif-empty">Tidak ada notifikasi aksi untuk role Anda.</div>';
+                return;
+            }
+            const pendingList = getActionablePendingForCurrentUser();
+            if (pendingList.length === 0) {
+                dd.innerHTML = '<div class="notif-empty">Tidak ada pengajuan menunggu approval Anda 🎉</div>';
+                return;
+            }
+            dd.innerHTML = pendingList.map(s =>
+                `<div class="notif-item" onclick="jumpToStatusPage()"><strong>${s.id}</strong> — ${s.module}<br><span style="color:var(--text-muted);">${s.requester} menunggu approval Anda</span></div>`
+            ).join('');
+        }
+
+        function updateNotifBadge() {
+            const totalPending = submissions.filter(s => s.status === 'pending-logistik' || s.status === 'pending-manager').length;
+
+            const sidebarBadge = document.getElementById('sidebar-pending-badge');
+            if (sidebarBadge) {
+                if (totalPending > 0) { sidebarBadge.style.display = 'inline-flex'; sidebarBadge.innerText = totalPending; }
+                else { sidebarBadge.style.display = 'none'; }
+            }
+
+            const actionableCount = getActionablePendingForCurrentUser().length;
+            const bellBadge = document.getElementById('notif-count');
+            if (bellBadge) {
+                if (actionableCount > 0) { bellBadge.style.display = 'block'; bellBadge.innerText = actionableCount; }
+                else { bellBadge.style.display = 'none'; }
+            }
+        }
+
+        /* ==========================================================
+           11. DASHBOARD DINAMIS
+           ========================================================== */
+        function formatTimeAgo(ts) {
+            const diffMin = Math.floor((Date.now() - ts) / 60000);
+            if (diffMin < 1) return 'Baru saja';
+            if (diffMin < 60) return diffMin + 'm lalu';
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24) return diffH + 'j lalu';
+            return Math.floor(diffH / 24) + 'h lalu';
+        }
+
+        function renderDashboard() {
+            const activeVehicles = vehicles.filter(v => v.status !== 'maintenance').length;
+            const inMaintenance = vehicles.length - activeVehicles;
+            document.getElementById('metric-vehicles').innerText = activeVehicles + ' Unit';
+            document.getElementById('metric-vehicles-sub').innerText = inMaintenance > 0
+                ? `${inMaintenance} Unit Dalam Perawatan`
+                : '100% Ready Operational';
+
+            document.getElementById('metric-rooms').innerText = rooms.length + ' Ruangan';
+
+            const inUse = vehicles.filter(v => v.status === 'in-use').length;
+            document.getElementById('metric-live-drivers').innerText = inUse + ' Driver';
+
+            const pendingClaimTotal = submissions
+                .filter(s => s.module === 'Reimburse Go' && (s.status === 'pending-logistik' || s.status === 'pending-manager'))
+                .reduce((acc, s) => acc + (s.nominal || 0), 0);
+            document.getElementById('metric-pending-claims').innerText = 'Rp ' + (pendingClaimTotal / 1000000).toFixed(2) + ' Juta';
+
+            const totalAssets = assets.length;
+            const assetsNeedAttention = assets.filter(a => a.status !== 'active').length;
+            document.getElementById('metric-assets').innerText = totalAssets + ' Unit';
+            document.getElementById('metric-assets-sub').innerText = assetsNeedAttention > 0
+                ? `${assetsNeedAttention} Unit Perlu Perhatian`
+                : '100% Aset Dalam Kondisi Baik';
+        }
+
+        function renderActivityStream() {
+            const list = document.getElementById('activity-stream-list');
+            if (!list) return;
+            const latest = submissions.slice().sort((a, b) => b.timestamp - a.timestamp).slice(0, 4);
+            if (latest.length === 0) {
+                list.innerHTML = '<div class="empty-hint">Belum ada aktivitas.</div>';
+                return;
+            }
+            list.innerHTML = latest.map(s => {
+                const st = STATUS_MAP[s.status] || { label: s.status };
+                const shortDetail = s.detail.length > 42 ? s.detail.slice(0, 42) + '…' : s.detail;
+                const color = s.status.indexOf('pending') === 0 || s.status.indexOf('pending') > -1 ? '#fbbf24' : (s.status === 'rejected' ? '#f87171' : '#34d399');
+                return `<div class="stream-item">
+                    <div>
+                        <p style="font-size: 13px; font-weight: 600; color:#fff;">${s.module}: ${shortDetail}</p>
+                        <span style="font-size: 11px; color: var(--text-muted);">${s.requester} — ${st.label}</span>
+                    </div>
+                    <span style="font-size: 11px; color:${color};">${formatTimeAgo(s.timestamp)}</span>
+                </div>`;
+            }).join('');
+        }
+
+        /* ==========================================================
+           12. REFRESH TERPUSAT
+           ========================================================== */
+        function refreshAll() {
+            renderDashboard();
+            renderActivityStream();
+            renderVehicleSelect();
+            renderRoomSelect();
+            renderSubmissionsTable();
+            renderAssetTable();
+            renderNotifDropdown();
+            updateNotifBadge();
+        }
+
+        /* ==========================================================
+           13. LIVE FLEET TRACKING — MULTI ARMADA (LEAFLET)
+           ========================================================== */
+        const fleetRoutes = {
+            'VH-03': {
+                label: 'Honda CR-V (B 9012 GHI)',
+                driver: 'Joko Prasetyo',
+                destinationLabel: '🏢 Klien Sudirman',
+                coords: [
+                    [-6.2293, 106.8295],
+                    [-6.2250, 106.8270],
+                    [-6.2200, 106.8240],
+                    [-6.2145, 106.8220],
+                    [-6.2088, 106.8200],
+                    [-6.2020, 106.8185],
+                    [-6.1950, 106.8170]
+                ]
+            },
+            'VH-02': {
+                label: 'Innova Zenix (B 5678 DEF)',
+                driver: 'Budi Santoso',
+                destinationLabel: '✈️ Bandara Soekarno-Hatta',
+                coords: [
+                    [-6.2088, 106.8456],
+                    [-6.1950, 106.8230],
+                    [-6.1750, 106.7950],
+                    [-6.1550, 106.7700],
+                    [-6.1256, 106.7325],
+                    [-6.1256, 106.6558]
+                ]
+            }
+        };
+
+        let activeVehicleId = 'VH-03';
+        let activeCoords = fleetRoutes[activeVehicleId].coords;
+        let routeIndex = 0;
+        let mapLayers = [];
+        let carMarker;
+
+        function renderTrackingVehicleSelect() {
+            const sel = document.getElementById('tracking-vehicle-select');
+            if (!sel) return;
+            const keys = Object.keys(fleetRoutes);
+            sel.innerHTML = keys.map(k => `<option value="${k}">${fleetRoutes[k].label}</option>`).join('');
+            sel.value = activeVehicleId;
+        }
+
+        function initRealMap() {
+            map = L.map('map-viewport', { zoomControl: false }).setView([-6.2145, 106.8220], 13);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://carto.com/">CARTO</a>'
+            }).addTo(map);
+
+            mapInitialized = true;
+            drawRouteLayers();
+            setInterval(updateCarPositionOnMap, 1500);
+        }
+
+        function drawRouteLayers() {
+            mapLayers.forEach(layer => map.removeLayer(layer));
+            mapLayers = [];
+            routeIndex = 0;
+
+            const routeInfo = fleetRoutes[activeVehicleId];
+            const coords = routeInfo.coords;
+
+            const polyline = L.polyline(coords, {
+                color: '#3b82f6', weight: 5, opacity: 0.8, dashArray: '8, 8'
+            }).addTo(map);
+            mapLayers.push(polyline);
+
+            const originMarker = L.circleMarker(coords[0], {
+                radius: 8, color: '#fff', fillColor: '#3b82f6', fillOpacity: 1
+            }).addTo(map).bindPopup('<b>HQ Pool Log Hubs</b>');
+            mapLayers.push(originMarker);
+
+            const destMarker = L.circleMarker(coords[coords.length - 1], {
+                radius: 8, color: '#fff', fillColor: '#ef4444', fillOpacity: 1
+            }).addTo(map).bindPopup(`<b>${routeInfo.destinationLabel}</b>`);
+            mapLayers.push(destMarker);
+
+            const carIcon = L.divIcon({
+                className: 'custom-car-marker',
+                html: '<div style="background: #3b82f6; border: 2px solid #fff; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 15px rgba(59,130,246,0.9); font-size: 14px;">🚗</div>',
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+
+            carMarker = L.marker(coords[0], { icon: carIcon }).addTo(map);
+            carMarker.bindPopup(`<b>Fleet Unit</b><br>${routeInfo.label}`).openPopup();
+            mapLayers.push(carMarker);
+
+            map.setView(coords[0], 13);
+
+            document.getElementById('track-name').innerText = routeInfo.driver;
+            document.getElementById('track-status').innerText = 'Menuju ' + routeInfo.destinationLabel.replace(/^[^\w]+/, '');
+        }
+
+        function switchTrackingVehicle(vehicleId) {
+            if (!fleetRoutes[vehicleId] || !map) return;
+            activeVehicleId = vehicleId;
+            activeCoords = fleetRoutes[vehicleId].coords;
+            drawRouteLayers();
+        }
+
+        function updateCarPositionOnMap() {
+            if (!map || !carMarker) return;
+
+            const coords = fleetRoutes[activeVehicleId].coords;
+            routeIndex++;
+            if (routeIndex >= coords.length) routeIndex = 0;
+
+            const nextCoord = coords[routeIndex];
+            carMarker.setLatLng(nextCoord);
+            map.panTo(nextCoord);
+
+            const speedElem = document.getElementById('track-speed');
+            const etaElem = document.getElementById('track-eta');
+            const statusElem = document.getElementById('track-status');
+            const coordElem = document.getElementById('track-coord');
+            const routeInfo = fleetRoutes[activeVehicleId];
+            const destShort = routeInfo.destinationLabel.replace(/^[^\w]+/, '');
+
+            if (routeIndex === coords.length - 1) {
+                speedElem.innerText = '0 Km/Jam';
+                etaElem.innerText = 'Tiba di Tujuan';
+                statusElem.innerText = 'Parkir / Selesai';
+            } else {
+                const randomSpd = Math.floor(Math.random() * (52 - 38 + 1)) + 38;
+                speedElem.innerText = randomSpd + ' Km/Jam';
+                etaElem.innerText = (coords.length - 1 - routeIndex) + ' Menit Lagi';
+                statusElem.innerText = 'Menuju ' + destShort;
+            }
+            coordElem.innerText = `${nextCoord[0].toFixed(4)}, ${nextCoord[1].toFixed(4)}`;
+        }
+
+        /* ==========================================================
+           14. UTIL — TUTUP DROPDOWN NOTIF SAAT KLIK DI LUAR
+           ========================================================== */
+        document.addEventListener('click', function (e) {
+            const wrap = document.querySelector('.notif-wrap');
+            const dd = document.getElementById('notif-dropdown');
+            if (wrap && dd && !wrap.contains(e.target)) {
+                dd.classList.remove('show');
+            }
+        });
+
+        /* ==========================================================
+           15. START APLIKASI (TANPA LOGIN)
+           ========================================================== */
+        initApp();
+    </script>
+</body>
+</html>
